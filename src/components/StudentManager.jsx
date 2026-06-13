@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getStudentPosition } from './SlotMachine';
 
 export default function StudentManager({ students, onAddStudent, onRemoveStudent, onResetStudents }) {
   const [newStudent, setNewStudent] = useState('');
@@ -37,22 +38,23 @@ export default function StudentManager({ students, onAddStudent, onRemoveStudent
           placeholder="이름 또는 번호 입력"
           style={{
             flex: 1,
-            background: 'rgba(0, 0, 0, 0.3)',
-            border: '1px solid var(--bg-card-border)',
-            borderRadius: '8px',
+            background: 'white',
+            border: '2px solid #cbd5e1',
+            borderRadius: '12px',
             padding: '10px 12px',
-            color: 'white',
+            color: '#1e293b',
             outline: 'none',
             fontSize: '0.95rem',
-            transition: 'border-color 0.2s'
+            transition: 'all 0.2s',
+            fontWeight: '600'
           }}
-          onFocus={(e) => e.target.style.borderColor = 'var(--primary)'}
-          onBlur={(e) => e.target.style.borderColor = 'var(--bg-card-border)'}
+          onFocus={(e) => e.target.style.borderColor = '#93c5fd'}
+          onBlur={(e) => e.target.style.borderColor = '#cbd5e1'}
         />
         <button 
           type="submit" 
           className="btn-primary" 
-          style={{ padding: '10px 16px', borderRadius: '8px', fontSize: '0.95rem' }}
+          style={{ padding: '10px 20px', borderRadius: '12px', fontSize: '0.95rem', boxShadow: 'none' }}
         >
           추가
         </button>
@@ -61,32 +63,30 @@ export default function StudentManager({ students, onAddStudent, onRemoveStudent
       <div style={{ 
         flex: 1, 
         overflowY: 'auto', 
-        background: 'rgba(0, 0, 0, 0.2)', 
-        borderRadius: '12px', 
+        background: 'rgba(255, 255, 255, 0.4)', 
+        borderRadius: '16px', 
         padding: '12px',
-        border: '1px solid rgba(255, 255, 255, 0.03)'
+        border: '2px dashed #bae6fd'
       }}>
         {students.length === 0 ? (
-          <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '40px 0', fontSize: '0.9rem' }}>
+          <div style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '40px 0', fontSize: '0.95rem' }}>
             대상이 없습니다.<br />학생을 추가해 주세요.
           </div>
         ) : (
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(65px, 1fr))', gap: '8px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(68px, 1fr))', gap: '8px' }}>
             {students.map((student) => {
               const isNumber = /^\d+$/.test(student);
+              const ballData = getStudentPosition(student);
               return (
                 <div 
                   key={student} 
                   style={{
                     position: 'relative',
-                    background: 'rgba(255, 255, 255, 0.05)',
-                    border: '1px solid rgba(255, 255, 255, 0.05)',
-                    borderRadius: '8px',
+                    borderRadius: '12px',
                     padding: '8px 4px',
                     textAlign: 'center',
                     fontSize: '0.9rem',
                     fontWeight: '600',
-                    color: 'var(--text-light)',
                     display: 'flex',
                     flexDirection: 'column',
                     alignItems: 'center',
@@ -100,12 +100,13 @@ export default function StudentManager({ students, onAddStudent, onRemoveStudent
                     width: isNumber ? '24px' : 'auto',
                     height: isNumber ? '24px' : 'auto',
                     lineHeight: isNumber ? '24px' : 'normal',
-                    borderRadius: isNumber ? '50%' : '4px',
-                    background: isNumber ? 'rgba(99, 102, 241, 0.2)' : 'rgba(168, 85, 247, 0.2)',
+                    borderRadius: isNumber ? '50%' : '6px',
+                    background: `${ballData.color}18`,
                     padding: isNumber ? '0' : '2px 6px',
-                    color: isNumber ? '#818cf8' : '#c084fc',
+                    color: ballData.color,
                     fontSize: '0.8rem',
-                    marginBottom: '4px'
+                    marginBottom: '4px',
+                    fontWeight: '800'
                   }}>
                     {isNumber ? student : '이름'}
                   </span>
@@ -135,7 +136,7 @@ export default function StudentManager({ students, onAddStudent, onRemoveStudent
                       alignItems: 'center',
                       justifyContent: 'center',
                       cursor: 'pointer',
-                      boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
+                      boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
                       opacity: 0.8,
                       transition: 'opacity 0.2s'
                     }}

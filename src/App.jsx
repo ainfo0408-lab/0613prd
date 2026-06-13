@@ -25,6 +25,10 @@ export default function App() {
   const [rigInputMode, setRigInputMode] = useState(false);
   const [rigInputBuffer, setRigInputBuffer] = useState('');
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [autoRemove, setAutoRemove] = useState(() => {
+    const saved = localStorage.getItem('class_auto_remove');
+    return saved ? JSON.parse(saved) : true;
+  });
 
   // Buffer to capture typing for "admin" secret keyword to activate rig mode
   const keyBuffer = useRef('');
@@ -37,6 +41,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('class_history', JSON.stringify(history));
   }, [history]);
+
+  useEffect(() => {
+    localStorage.setItem('class_auto_remove', JSON.stringify(autoRemove));
+  }, [autoRemove]);
 
   // Keydown event listener for "admin" keyword and stealth input capturing
   useEffect(() => {
@@ -157,7 +165,9 @@ export default function App() {
     }
 
     // Update states
-    setStudents(pool);
+    if (autoRemove) {
+      setStudents(pool);
+    }
     const updatedSecretQueue = secretQueue.filter(s => !selectedWinners.includes(s));
     setSecretQueue(updatedSecretQueue);
     setWinners(selectedWinners);
@@ -226,6 +236,13 @@ export default function App() {
       gap: '24px',
       boxSizing: 'border-box'
     }}>
+      {/* Floating Clouds Background */}
+      <div className="cloud-container">
+        <div className="cloud c1" />
+        <div className="cloud c2" />
+        <div className="cloud c3" />
+      </div>
+
       {/* Secret stealth indicator dot */}
       <div style={indicatorStyle} />
 
@@ -241,10 +258,10 @@ export default function App() {
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', userSelect: 'none' }}>
           <span style={{ fontSize: '2rem' }}>🎯</span>
           <div>
-            <h1 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, letterSpacing: '-0.5px', background: 'linear-gradient(135deg, #a855f7, #6366f1)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <h1 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, letterSpacing: '-0.5px', background: 'linear-gradient(135deg, #f43f5e, #0ea5e9)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
               클래스 발표자 룰렛
             </h1>
-            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>고등학교 1학년 랜덤 발표자 추첨 시스템</p>
+            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>랜덤 발표자 추첨 시스템</p>
           </div>
         </div>
 
@@ -258,18 +275,35 @@ export default function App() {
               gap: '6px', 
               padding: '8px 14px', 
               fontSize: '0.9rem',
-              borderColor: soundEnabled ? 'rgba(99, 102, 241, 0.4)' : 'rgba(255,255,255,0.08)',
-              background: soundEnabled ? 'rgba(99, 102, 241, 0.1)' : 'transparent',
-              color: soundEnabled ? '#a5b4fc' : 'var(--text-muted)'
+              borderColor: soundEnabled ? '#0ea5e9' : '#cbd5e1',
+              background: soundEnabled ? 'rgba(14, 165, 233, 0.1)' : 'white',
+              color: soundEnabled ? '#0284c7' : 'var(--text-muted)'
             }}
           >
             {soundEnabled ? '🔊 사운드 On' : '🔇 사운드 Off'}
+          </button>
+
+          <button 
+            onClick={() => setAutoRemove(!autoRemove)} 
+            className="btn-outline"
+            style={{ 
+              display: 'flex', 
+              alignItems: 'center', 
+              gap: '6px', 
+              padding: '8px 14px', 
+              fontSize: '0.9rem',
+              borderColor: autoRemove ? '#10b981' : '#cbd5e1',
+              background: autoRemove ? 'rgba(16, 185, 129, 0.15)' : 'white',
+              color: autoRemove ? '#059669' : 'var(--text-muted)'
+            }}
+          >
+            {autoRemove ? '♻️ 당첨 시 제외 On' : '♻️ 당첨자 제외 Off (중복 허용)'}
           </button>
           
           <button 
             onClick={handleResetStudents} 
             className="btn-outline"
-            style={{ padding: '8px 14px', fontSize: '0.9rem', color: 'var(--accent-warn)', borderColor: 'rgba(239, 68, 68, 0.2)' }}
+            style={{ padding: '8px 14px', fontSize: '0.9rem', color: 'var(--accent-warn)', borderColor: 'rgba(239, 68, 68, 0.3)', background: 'white' }}
           >
             전체 초기화
           </button>
@@ -281,93 +315,93 @@ export default function App() {
         {/* Left Side: Slot Machine & Controls */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           
-          {/* Controls Panel */}
-          <section className="glass-panel" style={{ padding: '24px', textAlign: 'center' }}>
-            <h2 style={{ margin: '0 0 20px 0', fontSize: '1.2rem', color: 'var(--text-light)' }}>
-              뽑을 발표 인원을 선택하고 버튼을 누르세요!
-            </h2>
-            
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '16px',
-              marginBottom: '24px',
-              flexWrap: 'wrap'
-            }}>
-              <label style={{ fontSize: '1rem', color: 'var(--text-muted)', fontWeight: 500 }}>
-                발표 인원수:
-              </label>
+          {/* Gumball Machine & Controls Area */}
+          <section className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
+            <div style={{ textAlign: 'center', width: '100%' }}>
+              <h2 style={{ margin: '0 0 16px 0', fontSize: '1.2rem', color: 'var(--text-light)', fontWeight: '800' }}>
+                발표 인원을 선택하고 SPIN 버튼을 누르세요!
+              </h2>
               
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <button
-                    key={n}
-                    disabled={spinning || students.length < n}
-                    onClick={() => setDrawCount(n)}
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '12px',
+                marginBottom: '8px',
+                flexWrap: 'wrap'
+              }}>
+                <label style={{ fontSize: '0.95rem', color: 'var(--text-muted)', fontWeight: 700 }}>
+                  발표 인원:
+                </label>
+                
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <button
+                      key={n}
+                      disabled={spinning || students.length < n}
+                      onClick={() => setDrawCount(n)}
+                      style={{
+                        width: '36px',
+                        height: '36px',
+                        borderRadius: '12px',
+                        border: '1px solid',
+                        borderColor: drawCount === n ? 'var(--primary)' : '#e2e8f0',
+                        background: drawCount === n ? 'var(--primary)' : 'white',
+                        color: drawCount === n ? 'white' : '#475569',
+                        fontWeight: '800',
+                        cursor: 'pointer',
+                        transition: 'all 0.15s'
+                      }}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                  
+                  <select
+                    disabled={spinning}
+                    value={drawCount > 5 ? drawCount : ''}
+                    onChange={(e) => {
+                      const val = Number(e.target.value);
+                      if (val) setDrawCount(val);
+                    }}
                     style={{
-                      width: '40px',
-                      height: '40px',
-                      borderRadius: '8px',
-                      border: '1px solid',
-                      borderColor: drawCount === n ? 'var(--primary)' : 'var(--bg-card-border)',
-                      background: drawCount === n ? 'var(--primary)' : 'rgba(0, 0, 0, 0.3)',
-                      color: drawCount === n ? 'white' : 'var(--text-muted)',
+                      height: '36px',
+                      padding: '0 10px',
+                      borderRadius: '12px',
+                      background: 'white',
+                      border: '2px solid #cbd5e1',
+                      color: drawCount > 5 ? '#0f172a' : '#475569',
+                      outline: 'none',
                       fontWeight: '700',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s'
+                      cursor: 'pointer'
                     }}
                   >
-                    {n}
-                  </button>
-                ))}
-                
-                {/* Advanced Select Box for larger counts */}
-                <select
-                  disabled={spinning}
-                  value={drawCount > 5 ? drawCount : ''}
-                  onChange={(e) => {
-                    const val = Number(e.target.value);
-                    if (val) setDrawCount(val);
-                  }}
+                    <option value="" disabled>기타...</option>
+                    {Array.from({ length: 15 }, (_, i) => i + 6).map((n) => (
+                      <option key={n} value={n} disabled={students.length < n}>{n}명</option>
+                    ))}
+                  </select>
+                </div>
+
+                <button
+                  onClick={handleSpin}
+                  disabled={spinning || students.length === 0}
+                  className="btn-primary"
                   style={{
-                    height: '40px',
-                    padding: '0 10px',
-                    borderRadius: '8px',
-                    background: 'rgba(0, 0, 0, 0.3)',
-                    border: '1px solid var(--bg-card-border)',
-                    color: drawCount > 5 ? 'white' : 'var(--text-muted)',
-                    outline: 'none',
-                    fontWeight: '700',
-                    cursor: 'pointer'
+                    fontSize: '1.05rem',
+                    padding: '8px 24px',
+                    borderRadius: '12px',
+                    boxShadow: 'none',
+                    marginLeft: '8px'
                   }}
                 >
-                  <option value="" disabled>기타...</option>
-                  {Array.from({ length: 15 }, (_, i) => i + 6).map((n) => (
-                    <option key={n} value={n} disabled={students.length < n}>{n}명</option>
-                  ))}
-                </select>
+                  {spinning ? '추첨 중...' : '🎰 SPIN (돌리기)'}
+                </button>
               </div>
             </div>
 
-            <button
-              onClick={handleSpin}
-              disabled={spinning || students.length === 0}
-              className="btn-primary"
-              style={{
-                fontSize: '1.25rem',
-                padding: '16px 48px',
-                borderRadius: '16px',
-                width: '100%',
-                maxWidth: '320px'
-              }}
-            >
-              {spinning ? '추첨 진행 중...' : students.length === 0 ? '남은 학생 없음' : '🎰 룰렛 돌리기 (SPIN)'}
-            </button>
-          </section>
+            <div style={{ width: '100%', height: '2px', background: 'linear-gradient(to right, transparent, #bae6fd, transparent)', margin: '4px 0' }} />
 
-          {/* Slot Machine Visualization Area */}
-          <section className="glass-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
             <SlotMachine
               drawCount={drawCount}
               spinning={spinning}
@@ -410,10 +444,10 @@ export default function App() {
               ) : (
                 history.map((round, index) => (
                   <div 
-                    key={round.id} 
+                    key={`${round.id || index}-${index}`} 
                     style={{
-                      background: 'rgba(255, 255, 255, 0.03)',
-                      border: '1px solid rgba(255, 255, 255, 0.05)',
+                      background: 'white',
+                      border: '1px solid #cbd5e1',
                       padding: '12px 16px',
                       borderRadius: '12px',
                       display: 'flex',
@@ -432,9 +466,9 @@ export default function App() {
                         <span 
                           key={`${m}-${mIdx}`} 
                           style={{
-                            background: 'rgba(16, 185, 129, 0.1)',
-                            border: '1px solid rgba(16, 185, 129, 0.3)',
-                            color: '#34d399',
+                            background: '#dcfce7',
+                            border: '1px solid #bbf7d0',
+                            color: '#15803d',
                             padding: '3px 8px',
                             borderRadius: '6px',
                             fontSize: '0.85rem',
