@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import StudentManager from './components/StudentManager';
 import SlotMachine from './components/SlotMachine';
-import SecretRigPanel from './components/SecretRigPanel';
 
 // Default pool: 1 to 28
 const DEFAULT_STUDENTS = Array.from({ length: 28 }, (_, i) => String(i + 1));
@@ -21,16 +20,14 @@ export default function App() {
   const [spinning, setSpinning] = useState(false);
   const [winners, setWinners] = useState([]);
   
-  // Secret Rigging state
+  // Stealth Rigging state
   const [secretQueue, setSecretQueue] = useState([]);
-  const [showSecretPanel, setShowSecretPanel] = useState(false);
+  const [rigInputMode, setRigInputMode] = useState(false);
+  const [rigInputBuffer, setRigInputBuffer] = useState('');
   const [soundEnabled, setSoundEnabled] = useState(true);
 
-  // Buffer to capture typing for "admin" secret keyword
+  // Buffer to capture typing for "admin" secret keyword to activate rig mode
   const keyBuffer = useRef('');
-  // Click counter for title
-  const clickCount = useRef(0);
-  const lastClickTime = useRef(0);
 
   // Sync state to local storage
   useEffect(() => {
@@ -41,27 +38,54 @@ export default function App() {
     localStorage.setItem('class_history', JSON.stringify(history));
   }, [history]);
 
-  // Keydown event listener for "admin" keyword trigger
+  // Keydown event listener for "admin" keyword and stealth input capturing
   useEffect(() => {
     const handleKeyDown = (e) => {
-      // Close panel on ESC
-      if (e.key === 'Escape') {
-        setShowSecretPanel(false);
+      // 1. If we are currently typing the secret rig sequence
+      if (rigInputMode) {
+        // Prevent default actions for keys we use so they don't scroll or trigger actions
+        if (e.key === ' ' || (e.key >= '0' && e.key <= '9') || e.key === 'Enter' || e.key === 'Escape' || e.key === 'Backspace') {
+          e.preventDefault();
+        }
+
+        if (e.key === 'Enter') {
+          // Parse the space-separated numbers
+          const tokens = rigInputBuffer.trim().split(/\s+/).filter(x => x);
+          
+          // Filter to only include students currently in the active pool
+          const validTokens = tokens.filter(token => students.includes(token));
+          
+          if (validTokens.length > 0) {
+            setSecretQueue(validTokens);
+          }
+          
+          setRigInputMode(false);
+          setRigInputBuffer('');
+        } else if (e.key === 'Escape') {
+          setRigInputMode(false);
+          setRigInputBuffer('');
+        } else if (e.key === 'Backspace') {
+          setRigInputBuffer(prev => prev.slice(0, -1));
+        } else if (e.key >= '0' && e.key <= '9') {
+          setRigInputBuffer(prev => prev + e.key);
+        } else if (e.key === ' ') {
+          // Only append space if the last char isn't already a space to avoid double spacing
+          setRigInputBuffer(prev => prev.endsWith(' ') ? prev : prev + ' ');
+        }
         return;
       }
 
-      // Collect typed characters (alphabetic only)
+      // 2. Normal keydown monitoring to detect "admin" sequence
       if (e.key.length === 1 && /[a-zA-Z]/.test(e.key)) {
         keyBuffer.current += e.key.toLowerCase();
         
-        // Keep buffer length short
         if (keyBuffer.current.length > 10) {
           keyBuffer.current = keyBuffer.current.slice(-10);
         }
 
-        // Check secret keywords
-        if (keyBuffer.current.endsWith('admin') || keyBuffer.current.endsWith('teacher')) {
-          setShowSecretPanel((prev) => !prev);
+        if (keyBuffer.current.endsWith('admin')) {
+          setRigInputMode(true);
+          setRigInputBuffer('');
           keyBuffer.current = '';
         }
       }
@@ -69,23 +93,7 @@ export default function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
-
-  // Title click handler for 5x click secret trigger
-  const handleTitleClick = () => {
-    const now = Date.now();
-    if (now - lastClickTime.current < 600) {
-      clickCount.current += 1;
-    } else {
-      clickCount.current = 1;
-    }
-    lastClickTime.current = now;
-
-    if (clickCount.current >= 5) {
-      setShowSecretPanel((prev) => !prev);
-      clickCount.current = 0;
-    }
-  };
+  }, [rigInputMode, rigInputBuffer, students]);
 
   // Student pool actions
   const handleAddStudent = (name) => {
@@ -98,7 +106,6 @@ export default function App() {
 
   const handleRemoveStudent = (name) => {
     setStudents(students.filter((s) => s !== name));
-    // Also remove from secret queue if present
     setSecretQueue(secretQueue.filter((s) => s !== name));
   };
 
@@ -109,23 +116,6 @@ export default function App() {
       setWinners([]);
       setHistory([]);
     }
-  };
-
-  // Secret rigging actions
-  const handleAddToQueue = (name) => {
-    if (secretQueue.includes(name)) {
-      alert('이미 비밀 대기열에 들어있습니다.');
-      return;
-    }
-    setSecretQueue([...secretQueue, name]);
-  };
-
-  const handleRemoveFromQueue = (idx) => {
-    setSecretQueue(secretQueue.filter((_, i) => i !== idx));
-  };
-
-  const handleClearQueue = () => {
-    setSecretQueue([]);
   };
 
   // Main Draw logic
@@ -151,7 +141,6 @@ export default function App() {
       // 1. Pick from secret queue if available
       if (remainingQueue.length > 0) {
         const nextSecret = remainingQueue.shift();
-        // Check if the secret student exists in active students pool
         const idxInPool = pool.indexOf(nextSecret);
         if (idxInPool !== -1) {
           selectedWinners.push(nextSecret);
@@ -167,13 +156,10 @@ export default function App() {
       pool.splice(randomIdx, 1);
     }
 
-    // Update students pool (remove selected students)
+    // Update states
     setStudents(pool);
-    // Update secret queue to remove those that were drawn
     const updatedSecretQueue = secretQueue.filter(s => !selectedWinners.includes(s));
     setSecretQueue(updatedSecretQueue);
-    
-    // Set winners for slot machine display
     setWinners(selectedWinners);
   };
 
@@ -196,6 +182,39 @@ export default function App() {
     }
   };
 
+  // Determine feedback indicator state (invisible to students, subtle color cue for teacher)
+  // - If typing rig: subtle purple glow (opacity 0.5)
+  // - If rig queue is active: subtle green glow (opacity 0.8)
+  // - Otherwise: completely hidden
+  let indicatorStyle = {
+    position: 'fixed',
+    bottom: '4px',
+    right: '4px',
+    width: '4px',
+    height: '4px',
+    borderRadius: '50%',
+    zIndex: 9999,
+    pointerEvents: 'none',
+    transition: 'all 0.2s',
+    opacity: 0
+  };
+
+  if (rigInputMode) {
+    indicatorStyle = {
+      ...indicatorStyle,
+      backgroundColor: '#a855f7', // Purple during input mode
+      boxShadow: '0 0 6px #a855f7',
+      opacity: 0.6
+    };
+  } else if (secretQueue.length > 0) {
+    indicatorStyle = {
+      ...indicatorStyle,
+      backgroundColor: '#10b981', // Green when rig queue is ready
+      boxShadow: '0 0 6px #10b981',
+      opacity: 0.8
+    };
+  }
+
   return (
     <div style={{
       maxWidth: '1280px',
@@ -207,11 +226,8 @@ export default function App() {
       gap: '24px',
       boxSizing: 'border-box'
     }}>
-      {/* Secret indicator dot for teacher review */}
-      <div 
-        className={`secret-indicator ${secretQueue.length > 0 ? 'active' : ''}`}
-        title="조작 모드 대기 상태"
-      />
+      {/* Secret stealth indicator dot */}
+      <div style={indicatorStyle} />
 
       {/* Header section */}
       <header className="glass-panel" style={{
@@ -222,16 +238,7 @@ export default function App() {
         flexWrap: 'wrap',
         gap: '12px'
       }}>
-        <div 
-          onClick={handleTitleClick}
-          style={{ 
-            cursor: 'pointer', 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '12px',
-            userSelect: 'none'
-          }}
-        >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', userSelect: 'none' }}>
           <span style={{ fontSize: '2rem' }}>🎯</span>
           <div>
             <h1 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, letterSpacing: '-0.5px', background: 'linear-gradient(135deg, #a855f7, #6366f1)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
@@ -455,18 +462,6 @@ export default function App() {
           />
         </aside>
       </main>
-
-      {/* Secret Rigging Panel overlay */}
-      {showSecretPanel && (
-        <SecretRigPanel
-          students={students}
-          secretQueue={secretQueue}
-          onAddToQueue={handleAddToQueue}
-          onRemoveFromQueue={handleRemoveFromQueue}
-          onClearQueue={handleClearQueue}
-          onClose={() => setShowSecretPanel(false)}
-        />
-      )}
     </div>
   );
 }
