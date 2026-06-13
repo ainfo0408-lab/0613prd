@@ -168,7 +168,7 @@ export default function App() {
     // Add to history
     setHistory((prev) => [
       {
-        id: Date.now(),
+        id: Date.now() + '-' + Math.random(), // Unique ID preventing duplicate key warnings
         timestamp: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
         members: winners,
       },
@@ -428,9 +428,9 @@ export default function App() {
                       <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>({round.timestamp})</span>
                     </div>
                     <div style={{ display: 'flex', gap: '8px' }}>
-                      {round.members.map((m) => (
+                      {round.members.map((m, mIdx) => (
                         <span 
-                          key={m} 
+                          key={`${m}-${mIdx}`} 
                           style={{
                             background: 'rgba(16, 185, 129, 0.1)',
                             border: '1px solid rgba(16, 185, 129, 0.3)',

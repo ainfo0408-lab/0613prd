@@ -194,15 +194,16 @@ export default function SlotMachine({ drawCount, spinning, winners, pool, soundE
   }, [spinning]);
 
   const handleSlotFinished = (idx) => {
-    setCompletedSlots(prev => {
-      const updated = { ...prev, [idx]: true };
-      // Check if all slots finished
-      if (Object.keys(updated).length === drawCount) {
-        onSpinComplete();
-      }
-      return updated;
-    });
+    setCompletedSlots(prev => ({ ...prev, [idx]: true }));
   };
+
+  // Trigger onSpinComplete when all slots have finished
+  useEffect(() => {
+    const completedCount = Object.keys(completedSlots).length;
+    if (completedCount === drawCount && drawCount > 0 && spinning) {
+      onSpinComplete();
+    }
+  }, [completedSlots, drawCount, spinning, onSpinComplete]);
 
   // Generate slot duration offsets to create sequence effect
   const slots = [];
